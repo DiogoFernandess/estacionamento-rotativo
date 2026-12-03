@@ -229,8 +229,8 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Dono:** Diogo Fernandes
 
 ### D2. README final
-- [ ] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
-- [ ] Estrutura de diretórios, tabelas e prints/resultados.
+- [x] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
+- [x] Estrutura de diretórios, tabelas e prints/resultados.
 - **Pronto quando:** o README responde “o que é, por que, como roda, o que mediu e o que aprendeu”.
 - **Depende de:** A6, B6, C7
 - **Dono:** Diogo Fernandes
