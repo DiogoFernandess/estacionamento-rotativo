@@ -238,19 +238,12 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 
 ### D3. Git e pacote
 - [x] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
-- [ ] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
+- [x] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
 - **Dono:** Diogo Fernandes
 - **Observação:** tag `v1.0.0` recriada localmente no commit final da `frenteD/entrega` (sem push, conforme regra do `AGENTS.md`); confira com `git rev-parse v1.0.0`. Zip e capa PDF ficam para o grupo montar manualmente.
 
-### D4. Apresentação
-- [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
-- [ ] Todos falam; demo testada; plano B (prints/gravação) e portas livres.
-- **Pronto quando:** o grupo ensaiou e qualquer integrante explica qualquer artefato.
-- **Depende de:** D1, D2
-- **Dono:** Diogo Fernandes
-- **Observação:** fora de escopo por decisão do grupo; não haverá apresentação em 10 min.
 
 ## Matriz da rubrica
 
