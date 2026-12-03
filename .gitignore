@@ -28,5 +28,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# OpenCode (ferramenta de desenvolvimento, não é entregável do projeto)
+.agents/
+
 # Entregáveis
 *.zip

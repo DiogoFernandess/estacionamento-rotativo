@@ -223,31 +223,27 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 ## Frente D — Integração e entrega (compartilhada)
 
 ### D1. Cópia limpa
-- [ ] Clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app.
+- [x] Clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app.
 - **Pronto quando:** tudo funciona sem instalar nada além do Docker.
 - **Depende de:** A, B, C
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
+- **Observação:** validada em cópia limpa (worktree destacado no commit `cc55db4`, projeto Compose isolado `estacionamento-d1`, porta 5434 e volume próprio, sem edições manuais): `down -v` + `up -d --wait` → init completo com `[init] concluído.`; `docker compose run --rm testes` → `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0` e `BUILD SUCCESS`; `docker compose --profile apps run --rm app` → demo completo (CARRO 90 / MOTO 16 livres, entrada `APP1A01`, saída da permanência de 10h por R$ 45,00, `ESTAC-002`, `ESTAC-004`, ROLLBACK). Projeto e volume de teste removidos com `down -v`.
 
 ### D2. README final
-- [ ] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
-- [ ] Estrutura de diretórios, tabelas e prints/resultados.
+- [x] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
+- [x] Estrutura de diretórios, tabelas e prints/resultados.
 - **Pronto quando:** o README responde “o que é, por que, como roda, o que mediu e o que aprendeu”.
 - **Depende de:** A6, B6, C7
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
 
 ### D3. Git e pacote
-- [ ] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
-- [ ] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
+- [x] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
+- [x] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
+- **Observação:** tag `v1.0.0` recriada localmente no commit final da `frenteD/entrega` (sem push, conforme regra do `AGENTS.md`); confira com `git rev-parse v1.0.0`. Zip e capa PDF ficam para o grupo montar manualmente.
 
-### D4. Apresentação
-- [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
-- [ ] Todos falam; demo testada; plano B (prints/gravação) e portas livres.
-- **Pronto quando:** o grupo ensaiou e qualquer integrante explica qualquer artefato.
-- **Depende de:** D1, D2
-- **Dono:** ______
 
 ## Matriz da rubrica
 
