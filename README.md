@@ -6,16 +6,16 @@ Sistema de banco de dados para um estacionamento rotativo fictício com **100 va
 
 **Stack:** PostgreSQL 17, Java 21 (Maven/JDBC), JUnit 5 e Docker Compose.
 
-> A modelagem (A1–A6) está fechada neste README; performance, aplicação e log de IA são acrescentados nas Frentes B, C e D. Em caso de divergência, [`decisions.md`](decisions.md) vence.
+> As Frentes A (modelagem/DDL/seed), B (consultas/índices/performance) e C (procedures/triggers/app/testes) estão concluídas neste README; a Front D (integração, README final, pacote e apresentação) é o próximo passo. Em caso de divergência, [`decisions.md`](decisions.md) vence.
 
 ## Estado atual
 
 - **Frente A concluída:** DER, DDL, seed com fronteiras, subida limpa, 4 testes JUnit de constraints e documentação de modelagem.
+- **Frente B concluída:** Q01–Q10 em `postgresql/03_consultas.sql`, 3 índices em `04_indices.sql`, massa de 132k permanências e `EXPLAIN` antes/depois em `performance/explain_antes_depois.txt`.
+- **Frente C concluída:** 2 procedures + 2 triggers em `procedures/postgresql_procedures.sql`, 25 testes JUnit (4 DDL + 10 consultas + 7 procedures + 3 triggers + 1 concorrência), app Java 21 com fat JAR, serviços `testes` e `app` no compose.
 - `decisions.md` validado e congelado para agentes/IA; o grupo só altera com justificativa registrada.
-- `docker/postgres-init.sh` executa os scripts na primeira subida do volume.
-- `postgresql/03_consultas.sql` já contém Q01–Q10; `04_indices` e `procedures/` ainda são placeholders (Frentes B e C).
-- Subida limpa do compose validada (`down -v` + `up -d --wait` sem erro, healthcheck `healthy`) e suíte JUnit com 4/4 testes passando.
-- Serviço `testes` já disponível; serviço `app` entra na Frente C.
+- `docker/postgres-init.sh` executa os scripts na ordem: DDL → dados → procedures → índices.
+- Subida limpa do compose validada (`down -v` + `up -d --wait` sem erro, healthcheck `healthy`).
 
 ## Como rodar
 
@@ -595,9 +595,9 @@ Registro das interações de IA usadas nesta etapa (C3–C7), com erros reais e 
 - [`decisions.md`](decisions.md) — decisões fechadas; somente leitura para agentes/IA. O grupo só altera com justificativa registrada no commit e no log de IA.
 - [`atividades.md`](atividades.md) — tarefas, dependências, definição de pronto e matriz da rubrica.
 
-## Próximos passos
+## Próximos passos (Frente D)
 
-1. Frente A (concluída): DER, DDL, seed, subida limpa, testes de constraints e documentação de modelagem.
-2. Frente B (concluída): consultas, resultados esperados, testes JUnit, índices e `EXPLAIN` antes/depois documentado (B1–B6).
-3. Frente C (concluída): procedures (C1), triggers (C2), testes manuais de lógica (C3), testes JUnit de procedures/triggers/concorrência (C4), aplicação Java (C5), Docker da aplicação/testes (C6) e README/IA da aplicação (C7).
-4. Frente D: README final, log de IA, tag, zip e apresentação.
+1. **D1. Cópia limpa** — clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app; tudo funciona sem instalar nada além do Docker.
+2. **D2. README final** — este arquivo com os 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA; estrutura de diretórios, tabelas e prints/resultados.
+3. **D3. Git e pacote** — `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue, zip com `.git` (sem `target`, `.venv` ou dados) e capa PDF com nomes/RAs/link/tag/hash.
+4. **D4. Apresentação** — roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA; todos falam, demo testada, plano B e portas livres.

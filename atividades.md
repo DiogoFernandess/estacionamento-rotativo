@@ -226,28 +226,28 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - [ ] Clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app.
 - **Pronto quando:** tudo funciona sem instalar nada além do Docker.
 - **Depende de:** A, B, C
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
 
 ### D2. README final
 - [ ] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
 - [ ] Estrutura de diretórios, tabelas e prints/resultados.
 - **Pronto quando:** o README responde “o que é, por que, como roda, o que mediu e o que aprendeu”.
 - **Depende de:** A6, B6, C7
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
 
 ### D3. Git e pacote
 - [ ] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
 - [ ] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
 
 ### D4. Apresentação
 - [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
 - [ ] Todos falam; demo testada; plano B (prints/gravação) e portas livres.
 - **Pronto quando:** o grupo ensaiou e qualquer integrante explica qualquer artefato.
 - **Depende de:** D1, D2
-- **Dono:** ______
+- **Dono:** Diogo Fernandes
 
 ## Matriz da rubrica
 
