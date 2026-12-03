@@ -1,134 +1,199 @@
 # Validação de Atividades — A3 Estacionamento Rotativo Central
 
-**Data:** 2026-12-03  
-**Repositório:** /home/diogo/orca/projects/A3 Banco de Dados  
-**Modo:** estático (sem Docker nesta sessão)
+**Data:** 2026-12-03
+**Repositório:** `/home/diogo/orca/projects/A3 Banco de Dados`
+**Commit de código avaliado:** `ae8d695` (a tag `v1.0.0` é recriada no commit final, que inclui este relatório)
+**Modo:** estático + Docker (volume novo; Docker Desktop na porta 5433 e daemon nativo em projeto isolado na porta 5434)
 
 ## Resumo executivo
 
 | Seção | Itens verificados | Defeitos críticos | Defeitos médios | Defeitos baixos | Status |
 |---|---:|---:|---:|---:|---|
-| Funciona (arquivos existem e rodam) | 12 | 0 | 0 | 0 | ✅ |
-| Faz sentido com o trabalho (regras de negócio) | 10 | 0 | 0 | 0 | ✅ |
-| Markdown bate com o código | 14 | 0 | 1 | 0 | ⚠️ |
+| Funciona (arquivos existem e rodam) | 21 | 0 | 0 | 0 | ✅ |
+| Faz sentido com o trabalho (regras de negócio) | 15 | 0 | 0 | 0 | ✅ |
+| Markdown bate com o código | 15 | 0 | 0 | 1 | ✅ com ressalva |
 
-O código está completo e alinhado às regras de negócio. O README está desatualizado quanto ao status das Frentes B e C (diz que são placeholders, mas já foram implementados) — defeito médio a corrigir na D2.
+**Conclusão curta:** o projeto está pronto para a entrega técnica. Não há defeito crítico ou médio. A única ressalva baixa é que os resultados de Q02, Q05 e Q09 no README são um retrato da subida de 24/11/2026; uma subida nova em outra data devolve números diferentes porque o seed usa `CURRENT_DATE`/`CURRENT_TIMESTAMP` — o próprio README avisa disso.
 
 ---
 
 ## 1. Funciona? (código/query/teste executa?)
 
-### Arquivos esperados vs encontrados
+### Arquivos e artefatos esperados
 
-| Arquivo | Esperado? | Encontrado? | Status |
+| Arquivo / artefato | Esperado? | Encontrado? | Evidência |
 |---|---|---|---|
-| `der/estacionamento.puml` | sim | sim | ✅ |
-| `postgresql/01_ddl.sql` | sim | sim | ✅ |
-| `postgresql/02_inserts.sql` | sim | sim | ✅ |
-| `postgresql/03_consultas.sql` | sim | sim | ✅ |
-| `postgresql/04_indices.sql` | sim | sim | ✅ |
-| `procedures/postgresql_procedures.sql` | sim | sim | ✅ |
-| `docker-compose.yml` | sim | sim | ✅ |
-| `docker/postgres-init.sh` | sim | sim | ✅ |
-| `app/pom.xml` | sim | sim | ✅ |
-| `app/src/main/java` | sim | sim | ✅ |
-| `app/src/test/java` | sim | sim | ✅ |
-| `performance/explain_antes_depois.txt` | sim | sim | ✅ |
+| `der/estacionamento.puml` | sim | sim | 7 entidades; `der/estacionamento.png` também existe |
+| `postgresql/01_ddl.sql` | sim | sim | 7 tabelas, 7 `pk_`, 5 `uk_`, 8 `fk_`, 15 `ck_`, 8 FKs `ON DELETE RESTRICT`, 0 constraints fora do padrão |
+| `postgresql/02_inserts.sql` | sim | sim | 2 tipos, 120 vagas, 31 veículos, 2 tarifas, 31 permanências, 15 pagamentos |
+| `postgresql/03_consultas.sql` | sim | sim | 10 marcadores `-- @Q01`…`-- @Q10`; execução real com `PSQL_EXIT=0` |
+| `postgresql/04_indices.sql` | sim | sim | 3 `CREATE INDEX` em `permanencia` |
+| `procedures/postgresql_procedures.sql` | sim | sim | 2 procedures, 2 funções de trigger, 2 triggers; 0 `COMMIT`/`ROLLBACK` |
+| `docker/postgres-init.sh` | sim | sim | `set -euo pipefail` + `ON_ERROR_STOP=1`; ordem DDL → seed → procedures → índices |
+| `docker-compose.yml` | sim | sim | Serviços `postgres`, `testes` e `app`; `DB_URL` interno em `postgres:5432` |
+| `docker/Dockerfile.app` | sim | sim | Build Maven + runtime JRE 21 |
+| `docker/Dockerfile.testes` | sim | sim | Maven 3.9 + Temurin 21 |
+| `app/pom.xml` | sim | sim | `maven.compiler.release=21`, driver PostgreSQL, JUnit 5, fat JAR |
+| `app/src/main/java/.../App.java` | sim | sim | `autoCommit=false`, `PreparedStatement`, `CallableStatement`, `escapeSyntaxCallMode=callIfNoReturn`, `Savepoint`, `BigDecimal`; nenhum SQL concatenado com valor |
+| `app/src/test/java/` | sim | sim | 25 métodos `@Test` em 5 classes; rollback em todas |
+| `performance/medir.sql` | sim | sim | 157 linhas; cria o esquema isolado `medicao` |
+| `performance/explain_antes_depois.txt` | sim | sim | 225 linhas e 6 `Execution Time` reais |
+| `README.md`, `AGENTS.md`, `config.md`, `.gitignore` | sim | sim | Presentes; `.gitignore` cobre `target/`, `.venv/`, `.env`, `*.zip` |
 
-### Detalhes dos arquivos verificados
+### Validação dinâmica
 
-- **`01_ddl.sql`**: 7 tabelas (`tipo_veiculo`, `vaga`, `veiculo`, `tarifa`, `permanencia`, `pagamento`, `auditoria_permanencia`), constraints nomeadas `pk_`/`uk_`/`fk_`/`ck_`, todas as 8 FKs com `ON DELETE RESTRICT`, sintaxe 100% PostgreSQL (sem Oracle), índice único parcial `uk_permanencia_veiculo_aberta` na linha 109.
-- **`02_inserts.sql`**: 2 tipos, 120 vagas, 31 veículos, 2 tarifas, 31 permanências (14 ABERTA / 17 FECHADA), 15 pagamentos, com todas as fronteiras obrigatórias (15:00/15:01, 60:00/60:01, 90:00/90:01, 5h00:00/5h00:01, ticket perdido, empate top 10, vagas nunca usadas, 3 formas, 2 meses).
-- **`03_consultas.sql`**: 10 consultas marcadas `-- @Q01` a `-- @Q10`. Técnicas cobertas: JOIN (múltiplos), window functions (`SUM() OVER`, `RANK()`, `LAG()`), agregação, anti-join (`NOT EXISTS` em Q07), ROLLUP (Q10).
-- **`04_indices.sql`**: 3 índices (`idx_permanencia_veiculo`, `idx_permanencia_vaga_entrada`, `idx_permanencia_status_entrada`).
-- **`postgresql_procedures.sql`**: 2 procedures (`registrar_entrada`, `registrar_saida`) sem `COMMIT`; 2 triggers (`trg_permanencia_valida`, `trg_permanencia_auditoria`) com funções PL/pgSQL; erros `ESTAC-00x` com `SQLSTATE=P0001`.
-- **`docker-compose.yml`**: serviço `postgres:17`, `testes` (profile `testes`), `app` (profile `apps`), healthcheck, volumes corretos.
-- **`docker/postgres-init.sh`**: `set -euo pipefail`, `ON_ERROR_STOP=1`, ordem DDL → dados → procedures → índices.
-- **`app/pom.xml`**: Java 21, driver PostgreSQL 42.7.4, JUnit 5.11.4, shade plugin com fat JAR, `br.estacionamento.App`.
-- **`performance/explain_antes_depois.txt`**: existe com planos antes/depois (225 linhas conforme atividades.md).
+**Subida limpa** (`PG_PORT=5433 docker compose down -v` + `up -d --wait`): volume novo criado, container `healthy` e init completo:
+
+```text
+[init] executando /scripts/postgresql/01_ddl.sql
+[init] executando /scripts/postgresql/02_inserts.sql
+[init] executando /scripts/procedures/postgresql_procedures.sql
+[init] executando /scripts/postgresql/04_indices.sql
+[init] concluído.
+```
+
+**Catálogo do banco:**
+
+| Item | Resultado real |
+|---|---|
+| Tabelas | 7 (`tipo_veiculo`, `vaga`, `veiculo`, `tarifa`, `permanencia`, `pagamento`, `auditoria_permanencia`) |
+| Constraints | 7 `pk_`, 5 `uk_`, 8 `fk_`, 15 `ck_`; 8/8 FKs com `confdeltype='r'`; 0 sem prefixo |
+| Dados | 2 tipos, 120 vagas, 31 veículos, 2 tarifas, 31 permanências (14 `ABERTA` / 17 `FECHADA`), 15 pagamentos, 0 auditorias |
+| Índices em `permanencia` | `pk_permanencia`, `uk_permanencia_veiculo_aberta`, `idx_permanencia_status_entrada`, `idx_permanencia_vaga_entrada`, `idx_permanencia_veiculo` |
+| Procedures | `registrar_entrada`, `registrar_saida` |
+| Triggers | `trg_permanencia_valida`, `trg_permanencia_auditoria` |
+
+**Consultas:** `psql -f /scripts/postgresql/03_consultas.sql` → `PSQL_EXIT=0`, com 10 resultados. Nesta subida (03/12/2026):
+
+| Consulta | Resultado real |
+|---|---|
+| Q01 | CARRO 100/10/90/10,00%; MOTO 20/4/16/20,00% |
+| Q02 | 6 dias: 21/11 R$ 115,00 (115,00); 28/11 25,00 (140,00); 29/11 36,00 (176,00); 30/11 47,00 (223,00); 01/12 20,00 (243,00); 02/12 104,00 (347,00) |
+| Q03 | 11 linhas, com empate nas posições 7 e 10 |
+| Q04 | CARRO média 108,34 / mín. 15,00 / máx. 300,02; MOTO média 84,38 / mín. 15,00 / máx. 300,00 |
+| Q05 | 12 horas com movimento (6–17); somas 31 entradas e 17 saídas |
+| Q06 | CARTAO 101,00 (29,11%); DINHEIRO 110,00 (31,70%); PIX 136,00 (39,19%) |
+| Q07 | 89 vagas (`C020`–`C100` e `M013`–`M020`) |
+| Q08 | COBRADO 13 / 247,00; TICKET_PERDIDO 2 / 100,00; TOLERANCIA 2 / 0,00 |
+| Q09 | 2026-11: 223,00; 2026-12: 124,00, anterior 223,00, variação −44,39% |
+| Q10 | 6 células + 2 subtotais + total 347,00, em 9 linhas |
+
+**Conferência do seed:**
+
+- 17 permanências fechadas recalculadas pela tarifa: **0 divergências** de valor.
+- 15 pagamentos comparados com valor e saída da permanência: **0 divergências**.
+- `13 + 2 + 2 = 17` permanências fechadas conferem com Q08.
+
+**Suíte JUnit:** `PG_PORT=5433 docker compose run --rm testes` →
+
+```text
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+Distribuição real: `ProcedureTest` 7, `ConsultasQ01aQ10Test` 10, `DdlConstraintTest` 4, `TriggerTest` 3, `ConcorrenciaTest` 1.
+
+**Aplicação:** `PG_PORT=5433 docker compose --profile apps run --rm app` executou o roteiro completo: CARRO 90 / MOTO 16 vagas livres, entrada `APP1A01` na vaga `C001`, saída da permanência de 10h (R$ 45,00, PIX), `ESTAC-002` na saída repetida, `ESTAC-004` no tipo incompatível e `[TX] ROLLBACK efetuado (padrão)`.
+
+### Defeitos
+
+Nenhum defeito crítico, médio ou baixo nesta seção.
 
 ---
 
 ## 2. Faz sentido com o trabalho? (regras de negócio)
 
-| Regra RN | Onde está no código | Status | Observação |
+| Regra | Onde está no código | Status | Evidência |
 |---|---|---|---|
-| RN-01 | `registrar_entrada` (linha 86-101) + trigger + `vaga.ativa` | ✅ | Vaga ativa, livre, mesmo tipo; SKIP LOCKED |
-| RN-02 | `registrar_saida` (linha 149-150) + seed 15:00/15:01 | ✅ | ≤ 15 min → valor 0 |
-| RN-03 | `tarifa` (primeira_hora=12, fracao=4, teto=45) + `registrar_saida` | ✅ | Carro |
-| RN-04 | `tarifa` (primeira_hora=8, fracao=3, teto=30) + `registrar_saida` | ✅ | Moto |
-| RN-05 | `ticket_perdido` booleano + `registrar_saida` (linha 144-146) | ✅ | Valor fixo sobrepõe tempo |
-| RN-06 | `veiculo.tipo_id` = `vaga.tipo_id` + trigger `ESTAC-004` | ✅ | Mesmo tipo |
-| RN-07 | Índice parcial `uk_permanencia_veiculo_aberta` + trigger `ESTAC-005`/`ESTAC-006` | ✅ | 1 aberta por veículo, sem sobreposição |
-| RN-08 | `status` + CHECK `ck_permanencia_status_saida` (linha 101-104) | ✅ | ABERTA ⇔ saida IS NULL |
-| RN-09 | `ck_pagamento_forma` (DINHEIRO/PIX/CARTAO) + `ck_pagamento_valor` (> 0) | ✅ | Valor 0 não gera linha |
-| RN-10 | Cálculo de tempo sem restrição de horário; teto por permanência | ✅ | Operação 24h |
+| RN-01 | `registrar_entrada` | ✅ | Escolhe vaga `ativa` do mesmo tipo, sem permanência aberta, com `FOR UPDATE SKIP LOCKED`; sem vaga → `ESTAC-001` |
+| RN-02 | `registrar_saida` + `tarifa.tolerancia_min` | ✅ | `v_minutos <= tolerancia_min` → 0; seed/testes cobrem 15:00 e 15:01 |
+| RN-03 | `tarifa` + `registrar_saida` | ✅ | CARRO: 12,00 / fração 30 min / 4,00 / teto 45,00; cálculo com `CEIL` e `LEAST` |
+| RN-04 | `tarifa` + `registrar_saida` | ✅ | MOTO: 8,00 / fração 30 min / 3,00 / teto 30,00 |
+| RN-05 | `registrar_saida` + `ticket_perdido` | ✅ | Ticket perdido sobrepõe o tempo: CARRO 60,00 / MOTO 40,00; seed C009 e M008 |
+| RN-06 | `registrar_entrada` + `trg_permanencia_valida` | ✅ | Vaga ativa e do mesmo tipo na entrada; trigger reforça tipo com `ESTAC-004` |
+| RN-07 | Índice único parcial + `trg_permanencia_valida` | ✅ | `uk_permanencia_veiculo_aberta` + `ESTAC-005` (sobreposição) + `ESTAC-006` (segunda aberta); teste de concorrência com 2 conexões |
+| RN-08 | `registrar_saida` + constraints | ✅ | Só fecha permanência `ABERTA` (`ESTAC-002`); valor 0 não gera pagamento; pagamento > 0 é inserido antes de fechar; `ck_permanencia_status_saida` garante a consistência |
+| RN-09 | `pagamento` + `registrar_saida` | ✅ | `ck_pagamento_forma` limita a `DINHEIRO/PIX/CARTAO`; `ck_pagamento_valor > 0`; UK por permanência; valor 0 não insere linha |
+| RN-10 | `registrar_saida` | ✅ | Cálculo por duração total, sem restrição de horário; teto aplicado por permanência |
 
-### Verificações adicionais
+Conferências transversais:
 
-- Sem dados pessoais reais (CPF, e-mail, telefone) nos dados de teste: ✅ (placas fictícias)
-- Sem senhas reais ou `.env` no repositório: ✅ (credenciais de laboratório documentadas)
-- Datas relativas a `CURRENT_DATE`/`CURRENT_TIMESTAMP`: ✅ (seed e consultas usam âncoras relativas)
-- Sem sintaxe Oracle (`VARCHAR2`, `NUMBER`, `SERIAL`, `DUAL`, `NVL`): ✅
+| Verificação | Status | Evidência |
+|---|---|---|
+| Sem sintaxe Oracle (`VARCHAR2`, `NUMBER`, `SERIAL`, `SYSDATE`, `DUAL`, `NVL`, `ROWNUM`) | ✅ | Busca recursiva em SQL/procedures/app/docker sem ocorrências |
+| Procedures sem `COMMIT`/`ROLLBACK` | ✅ | 0 ocorrências no arquivo de procedures |
+| Todas as FKs com `ON DELETE RESTRICT` | ✅ | 8 FKs no catálogo, 8 com `confdeltype='r'` |
+| Constraints nomeadas | ✅ | 0 constraints `pk/uk/fk/ck` fora do padrão |
+| Sem segredo real, `.env` ou dado pessoal | ✅ | Nenhum `.env`; apenas a senha de laboratório documentada; dados fictícios |
+
+### Defeitos
+
+Nenhum defeito encontrado.
 
 ---
 
 ## 3. Markdown bate com o código?
 
-| Afirmação do README/atividades | Onde está no código | Bate? | Diferença encontrada |
+| Afirmação do README | Onde está no código | Bate? | Diferença / observação |
 |---|---|---|---|
-| 7 tabelas no schema public | `01_ddl.sql` | ✅ | 7 `CREATE TABLE` |
-| 7 pk_, 5 uk_, 8 fk_, 15 ck_ | `01_ddl.sql` | ✅ | Contagem confere |
-| 8 FKs com ON DELETE RESTRICT | `01_ddl.sql` | ✅ | Todas as 8 FKs têm RESTRICT |
-| 10 consultas Q01–Q10 | `03_consultas.sql` | ✅ | 10 marcadores `-- @Qnn` |
-| 3 índices | `04_indices.sql` | ✅ | 3 `CREATE INDEX` |
-| 2 procedures + 2 triggers | `postgresql_procedures.sql` | ✅ | 2 procedures, 2 triggers |
-| 25 testes JUnit (4 constraints + 10 consultas + 7 procedures + 3 triggers + 1 concorrência) | `app/src/test/java` | ✅ | Conforme atividades.md C4 |
-| 31 veículos, 31 permanências (14 ABERTA / 17 FECHADA), 15 pagamentos | `02_inserts.sql` | ✅ | Contagens confere |
-| Q03 = 11 linhas (empate na posição 10) | `03_consultas.sql` | ✅ | Usa `RANK()` + `posicao <= 10` |
-| Q07 = vagas nunca usadas (anti-join) | `03_consultas.sql` | ✅ | Usa `NOT EXISTS` |
-| Q09 = 2 meses com LAG | `03_consultas.sql` | ✅ | Usa `LAG()` |
-| Q10 = ROLLUP | `03_consultas.sql` | ✅ | Usa `GROUP BY ROLLUP` |
-| "Frentes B e C são placeholders" (README linha 16) | `03_consultas.sql`, `04_indices.sql`, `procedures/` | ✅ | Corrigido na D2: README atualizado para o estado real |
-| "Serviço app entra na Frente C" (README linha 18) | `docker-compose.yml` | ✅ | Serviço `app` já existe |
+| 7 tabelas | `01_ddl.sql` | ✅ | 7 `CREATE TABLE` |
+| 7 `pk_`, 5 `uk_`, 8 `fk_`, 15 `ck_` | `01_ddl.sql` / catálogo | ✅ | Contagem real idêntica; 0 fora do padrão |
+| 8 FKs com `ON DELETE RESTRICT` | `01_ddl.sql` / catálogo | ✅ | 8/8 com `confdeltype='r'` |
+| 120 vagas, 31 veículos, 31 permanências (14/17), 15 pagamentos | banco criado do zero | ✅ | Contagens reais idênticas |
+| 10 consultas Q01–Q10 com 2+ JOIN, 2+ window, 2+ agregação, 1 anti-join e 1 ROLLUP | `03_consultas.sql` | ✅ | 10 marcadores; 6 consultas com JOIN; 4 `OVER`; `NOT EXISTS` em Q07; `GROUP BY ROLLUP` em Q10 |
+| 3 índices de performance | `04_indices.sql` / catálogo | ✅ | 3 `idx_permanencia_*` (além da PK e do índice único parcial da RN-07) |
+| 2 procedures + 2 triggers | `procedures/postgresql_procedures.sql` | ✅ | 2 procedures e 2 triggers no catálogo (o `decisions.md` pede 2 triggers) |
+| 25 testes JUnit | `app/src/test/java` / suíte | ✅ | 25 `@Test`; `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0` |
+| Q01 = 10/100 e 4/20 | execução real | ✅ | Idêntico |
+| Q03 = 11 linhas com empate | execução real | ✅ | 11 linhas; posições 7 e 10 empatadas |
+| Q07 = 89 vagas | execução real | ✅ | 89 linhas, incluindo `C100` e `M020` |
+| Q06/Q10 = 347,00 | execução real | ✅ | Q06 total 101+110+136 = 347; Q10 total geral 347 |
+| Q08 = 13/2/2 | execução real | ✅ | 13 COBRADO, 2 TICKET_PERDIDO, 2 TOLERANCIA |
+| Q02, Q05 e Q09 | execução real | ⚠️ | Valores do README são da subida de 24/11/2026 (5 dias/232,00; 16 horas; 115,00→232,00). Nesta subida de 03/12/2026: 6 dias/347,00; 12 horas; 223,00→124,00 (−44,39%). O README avisa que as datas são relativas e que Q02/Q09 dependem da subida |
+| "14 testes" em B3/B4/C1/C2 | histórico do README | ✅ | São retratos das etapas (10 consultas + 4 DDL); o total final de 25 está no Estado atual e na C4 |
+| D1/D2 concluídas; D3 com zip/capa pendente; D4 cancelada | `atividades.md` / README | ✅ | Coerente com os checkboxes; a tag `v1.0.0` fica no commit final da `frenteD/entrega` |
 
-### Detalhe do defeito médio
+### Detalhe da ressalva baixa
 
-- **[Médio, corrigido na D2]** `README.md` linha 16 dizia "`04_indices` e `procedures/` ainda são placeholders (Frentes B e C)". Na realidade, `03_consultas.sql`, `04_indices.sql` e `procedures/postgresql_procedures.sql` já estavam implementados e commitados (Frentes B e C concluídas). O README foi atualizado para refletir o estado real.
+- **[Baixa] Reprodutibilidade de Q02, Q05 e Q09.** O README identifica corretamente que os resultados são de 24/11/2026 e que as datas do seed são relativas. Ainda assim, a tabela “Resultados reais” pode ser lida como valores atuais: em uma subida nova, Q02, Q05 e Q09 mudam. Sugestão opcional: rotular a tabela como “retrato da subida de 24/11/2026” e manter a nota de que os testes JUnit de Q02/Q09 calculam a expectativa a partir de `pagamento`. Não é erro de código nem de regra de negócio.
 
 ---
 
-## Tarefas de atividades.md não concluídas (Frente D)
+## Tarefas de `atividades.md` não concluídas
+
+Todas as tarefas das Frentes 0, A, B e C estão `[x]` e com `- **Dono:**` preenchido (26 de 27 tarefas concluídas). Restam:
 
 | Tarefa | Status no checkbox | Dono | Bloqueia? |
 |---|---|---|---|
-| D1. Cópia limpa | [x] | Diogo Fernandes | não — 25/25 testes e demo do app em projeto Compose isolado |
-| D2. README final | [x] | Diogo Fernandes | não |
-| D3. Git e pacote | [ ] | Diogo Fernandes | não — tag/commits prontos; faltam zip e capa PDF |
-| D4. Apresentação | [ ] | Diogo Fernandes | não — cancelada pelo grupo |
+| D3. Zip com `.git` e capa PDF | `[ ]` no segundo item (o primeiro, tag/commits, está `[x]`) | Diogo Fernandes | sim, para o pacote final |
+| D4. Apresentação | `[ ]` | Diogo Fernandes | não — cancelada pelo grupo |
 
-Todas as tarefas das Frentes A, B e C estão marcadas `[x]` com Dono preenchido.
+Observação: a tag `v1.0.0` é recriada no commit final da `frenteD/entrega`, que inclui este relatório; o código avaliado é `ae8d695`. Ela é local e não foi enviada ao remoto, conforme a regra do `AGENTS.md`.
 
 ---
 
 ## Conclusão e próximos passos
 
-O código da A3 está completo e válido estaticamente:
+**Pronto e validado:**
 
-- ✅ Todas as tarefas das Frentes A, B e C concluídas com Dono preenchido
-- ✅ DDL, seed, consultas, índices, procedures, triggers, app, testes JUnit e docker-compose implementados
-- ✅ Regras de negócio RN-01 a RN-10 impostas no código
-- ✅ Sem sintaxe Oracle, sem dados pessoais reais, sem senhas reais
+- DDL, seed, 10 consultas, 3 índices, 2 procedures, 2 triggers, app Java e suíte de 25 testes.
+- Cópia limpa refeita do zero: init completo, catálogo correto, `PSQL_EXIT=0`, `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0` e demo do app com ROLLBACK.
+- Regras RN-01 a RN-10 conferidas no código e nos dados.
+- Nenhum defeito crítico ou médio.
 
-**O que resta (Frente D):**
-1. **D3** — Montar o zip com `.git` (sem `target`, `.venv` ou dados) e a capa PDF com nomes/RAs/link/tag/hash; a tag `v1.0.0` e os commits já estão prontos.
-2. **D4** — Cancelada: o grupo decidiu não apresentar.
+**Antes de entregar:**
 
-**Validação da D1 (executada em cópia limpa isolada):**
+1. Montar o zip com `.git` (sem `target/`, `.venv/` ou dados locais) e a capa PDF com nomes/RAs/link/tag/hash.
+2. Conferir que a tag `v1.0.0` e o zip apontam para o mesmo commit final (o código avaliado é `ae8d695`; o commit final inclui este relatório).
+3. Opcional: deixar explícito no README que a tabela de Q02/Q05/Q09 é o retrato de 24/11/2026.
+
+**Comandos usados na validação:**
+
 ```bash
-docker compose -p estacionamento-d1 down -v
-PG_PORT=5434 docker compose -p estacionamento-d1 up -d --wait
-PG_PORT=5434 docker compose -p estacionamento-d1 run --rm testes
-PG_PORT=5434 docker compose -p estacionamento-d1 --profile apps run --rm app
+PG_PORT=5433 docker compose down -v
+PG_PORT=5433 docker compose up -d --wait
+PG_PORT=5433 docker compose run --rm testes
+PG_PORT=5433 docker compose --profile apps run --rm app
+PG_PORT=5433 docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 \
+  -U estacionamento -d estacionamento -f /scripts/postgresql/03_consultas.sql
 ```
-Resultado real: `[init] concluído.`, `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS` e demo completo com ROLLBACK.
