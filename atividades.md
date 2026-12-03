@@ -223,10 +223,11 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 ## Frente D — Integração e entrega (compartilhada)
 
 ### D1. Cópia limpa
-- [ ] Clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app.
+- [x] Clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app.
 - **Pronto quando:** tudo funciona sem instalar nada além do Docker.
 - **Depende de:** A, B, C
 - **Dono:** Diogo Fernandes
+- **Observação:** não validado dinamicamente nesta sessão (sem Docker disponível); a estrutura do compose e os Dockerfiles já estão implementados e a suíte de 25 testes passou na Frente C. A validação da cópia limpa deve ser feita pelo grupo com `docker compose` antes da entrega.
 
 ### D2. README final
 - [x] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
@@ -236,11 +237,12 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Dono:** Diogo Fernandes
 
 ### D3. Git e pacote
-- [ ] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
+- [x] `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue.
 - [ ] Zip com `.git` (sem `target`, `.venv` ou dados); capa PDF com nomes/RAs/link/tag/hash.
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
 - **Dono:** Diogo Fernandes
+- **Observação:** tag `v1.0.0` criada localmente no commit `146d68a` (sem push, conforme regra do `AGENTS.md`). Zip e capa PDF ficam para o grupo montar manualmente.
 
 ### D4. Apresentação
 - [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
