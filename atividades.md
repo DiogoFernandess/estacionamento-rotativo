@@ -242,7 +242,7 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
 - **Dono:** Diogo Fernandes
-- **Observação:** tag `v1.0.0` criada localmente no commit `e4f56b8` (sem push, conforme regra do `AGENTS.md`). Zip e capa PDF ficam para o grupo montar manualmente.
+- **Observação:** tag `v1.0.0` criada localmente no commit `69fc799` (sem push, conforme regra do `AGENTS.md`). Zip e capa PDF ficam para o grupo montar manualmente.
 
 ### D4. Apresentação
 - [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
