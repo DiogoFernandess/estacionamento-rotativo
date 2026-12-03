@@ -227,7 +227,7 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Pronto quando:** tudo funciona sem instalar nada além do Docker.
 - **Depende de:** A, B, C
 - **Dono:** Diogo Fernandes
-- **Observação:** não validado dinamicamente nesta sessão (sem Docker disponível); a estrutura do compose e os Dockerfiles já estão implementados e a suíte de 25 testes passou na Frente C. A validação da cópia limpa deve ser feita pelo grupo com `docker compose` antes da entrega.
+- **Observação:** validada em cópia limpa (worktree destacado no commit `cc55db4`, projeto Compose isolado `estacionamento-d1`, porta 5434 e volume próprio, sem edições manuais): `down -v` + `up -d --wait` → init completo com `[init] concluído.`; `docker compose run --rm testes` → `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0` e `BUILD SUCCESS`; `docker compose --profile apps run --rm app` → demo completo (CARRO 90 / MOTO 16 livres, entrada `APP1A01`, saída da permanência de 10h por R$ 45,00, `ESTAC-002`, `ESTAC-004`, ROLLBACK). Projeto e volume de teste removidos com `down -v`.
 
 ### D2. README final
 - [x] 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA.
@@ -242,7 +242,7 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Pronto quando:** tag e zip apontam para o mesmo commit; nenhum segredo no repositório.
 - **Depende de:** D1, D2
 - **Dono:** Diogo Fernandes
-- **Observação:** tag `v1.0.0` criada localmente no commit `69fc799` (sem push, conforme regra do `AGENTS.md`). Zip e capa PDF ficam para o grupo montar manualmente.
+- **Observação:** tag `v1.0.0` recriada localmente no commit final da `frenteD/entrega` (sem push, conforme regra do `AGENTS.md`); confira com `git rev-parse v1.0.0`. Zip e capa PDF ficam para o grupo montar manualmente.
 
 ### D4. Apresentação
 - [ ] Roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA.
@@ -250,6 +250,7 @@ Fundação → A (modelo/DDL/seed) → B (consultas/índices) ∥ C (procedures/
 - **Pronto quando:** o grupo ensaiou e qualquer integrante explica qualquer artefato.
 - **Depende de:** D1, D2
 - **Dono:** Diogo Fernandes
+- **Observação:** fora de escopo por decisão do grupo; não haverá apresentação em 10 min.
 
 ## Matriz da rubrica
 

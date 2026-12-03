@@ -89,12 +89,12 @@ O código está completo e alinhado às regras de negócio. O README está desat
 | Q07 = vagas nunca usadas (anti-join) | `03_consultas.sql` | ✅ | Usa `NOT EXISTS` |
 | Q09 = 2 meses com LAG | `03_consultas.sql` | ✅ | Usa `LAG()` |
 | Q10 = ROLLUP | `03_consultas.sql` | ✅ | Usa `GROUP BY ROLLUP` |
-| "Frentes B e C são placeholders" (README linha 16) | `03_consultas.sql`, `04_indices.sql`, `procedures/` | ❌ | README desatualizado: B e C já estão implementados |
+| "Frentes B e C são placeholders" (README linha 16) | `03_consultas.sql`, `04_indices.sql`, `procedures/` | ✅ | Corrigido na D2: README atualizado para o estado real |
 | "Serviço app entra na Frente C" (README linha 18) | `docker-compose.yml` | ✅ | Serviço `app` já existe |
 
 ### Detalhe do defeito médio
 
-- **[Médio]** `README.md` linha 16: diz "`04_indices` e `procedures/` ainda são placeholders (Frentes B e C)". Na realidade, `03_consultas.sql`, `04_indices.sql` e `procedures/postgresql_procedures.sql` já estão implementados e commitados (Frentes B e C concluídas). O README precisa ser atualizado na D2 para refletir o estado real.
+- **[Médio, corrigido na D2]** `README.md` linha 16 dizia "`04_indices` e `procedures/` ainda são placeholders (Frentes B e C)". Na realidade, `03_consultas.sql`, `04_indices.sql` e `procedures/postgresql_procedures.sql` já estavam implementados e commitados (Frentes B e C concluídas). O README foi atualizado para refletir o estado real.
 
 ---
 
@@ -102,10 +102,10 @@ O código está completo e alinhado às regras de negócio. O README está desat
 
 | Tarefa | Status no checkbox | Dono | Bloqueia? |
 |---|---|---|---|
-| D1. Cópia limpa | [ ] | Diogo Fernandes | não (última etapa) |
-| D2. README final | [ ] | Diogo Fernandes | não (última etapa) |
-| D3. Git e pacote | [ ] | Diogo Fernandes | não (última etapa) |
-| D4. Apresentação | [ ] | Diogo Fernandes | não (última etapa) |
+| D1. Cópia limpa | [x] | Diogo Fernandes | não — 25/25 testes e demo do app em projeto Compose isolado |
+| D2. README final | [x] | Diogo Fernandes | não |
+| D3. Git e pacote | [ ] | Diogo Fernandes | não — tag/commits prontos; faltam zip e capa PDF |
+| D4. Apresentação | [ ] | Diogo Fernandes | não — cancelada pelo grupo |
 
 Todas as tarefas das Frentes A, B e C estão marcadas `[x]` com Dono preenchido.
 
@@ -121,15 +121,14 @@ O código da A3 está completo e válido estaticamente:
 - ✅ Sem sintaxe Oracle, sem dados pessoais reais, sem senhas reais
 
 **O que resta (Frente D):**
-1. **D2** — Atualizar o README com os 7 blocos finais (incluindo corrigir a afirmação desatualizada sobre B/C serem placeholders)
-2. **D3** — Git: Conventional Commits, tag `v1.0.0`, zip com `.git`, capa PDF
-3. **D1** — Validar cópia limpa em outra pasta
-4. **D4** — Apresentação de 10 min
+1. **D3** — Montar o zip com `.git` (sem `target`, `.venv` ou dados) e a capa PDF com nomes/RAs/link/tag/hash; a tag `v1.0.0` e os commits já estão prontos.
+2. **D4** — Cancelada: o grupo decidiu não apresentar.
 
-**Comando sugerido para validar dinamicamente (quando tiver Docker):**
+**Validação da D1 (executada em cópia limpa isolada):**
 ```bash
-docker compose down -v
-docker compose up -d --wait
-docker compose run --rm testes
-docker compose --profile apps run --rm app
+docker compose -p estacionamento-d1 down -v
+PG_PORT=5434 docker compose -p estacionamento-d1 up -d --wait
+PG_PORT=5434 docker compose -p estacionamento-d1 run --rm testes
+PG_PORT=5434 docker compose -p estacionamento-d1 --profile apps run --rm app
 ```
+Resultado real: `[init] concluído.`, `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS` e demo completo com ROLLBACK.

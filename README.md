@@ -6,7 +6,7 @@ Sistema de banco de dados para um estacionamento rotativo fictício com **100 va
 
 **Stack:** PostgreSQL 17, Java 21 (Maven/JDBC), JUnit 5 e Docker Compose.
 
-> As Frentes A (modelagem/DDL/seed), B (consultas/índices/performance) e C (procedures/triggers/app/testes) estão concluídas neste README; a Front D (integração, README final, pacote e apresentação) é o próximo passo. Em caso de divergência, [`decisions.md`](decisions.md) vence.
+> As Frentes A (modelagem/DDL/seed), B (consultas/índices/performance), C (procedures/triggers/app/testes) e D1/D2 (cópia limpa e README final) estão concluídas. Da Frente D restam o zip/capa (D3); a apresentação (D4) foi cancelada pelo grupo. Em caso de divergência, [`decisions.md`](decisions.md) vence.
 
 ## Estado atual
 
@@ -16,6 +16,7 @@ Sistema de banco de dados para um estacionamento rotativo fictício com **100 va
 - `decisions.md` validado e congelado para agentes/IA; o grupo só altera com justificativa registrada.
 - `docker/postgres-init.sh` executa os scripts na ordem: DDL → dados → procedures → índices.
 - Subida limpa do compose validada (`down -v` + `up -d --wait` sem erro, healthcheck `healthy`).
+- **Frente D em fechamento:** cópia limpa validada (init completo, 25/25 testes e demo do app) e README final concluído; tag `v1.0.0` e commits prontos, faltando zip/capa (D3). A apresentação (D4) foi cancelada.
 
 ## Como rodar
 
@@ -239,7 +240,7 @@ Os números acima são os mesmos obtidos na execução real do B1; Q02 e Q09 dep
 
 ### Testes JUnit das consultas (B3)
 
-Arquivo: [`app/src/test/java/br/estacionamento/ConsultasQ01aQ10Test.java`](app/src/test/java/br/estacionamento/ConsultasQ01aQ10Test.java). Cada teste lê `postgresql/03_consultas.sql` do disco, isola o trecho entre `-- @Qnn` e o próximo marcador, executa só aquele `SELECT` e compara linhas/valores com os resultados derivados na B2. Para Q05 (horas das abertas dependem da subida) a asserção forte é a soma: 31 entradas e 17 saídas; para Q09 as datas são comparadas com `DATE_TRUNC('month', CURRENT_DATE)` lido do próprio banco. Cada teste roda em transação com `rollback` no `@AfterEach`.
+Arquivo: [`app/src/test/java/br/estacionamento/ConsultasQ01aQ10Test.java`](app/src/test/java/br/estacionamento/ConsultasQ01aQ10Test.java). Cada teste lê `postgresql/03_consultas.sql` do disco, isola o trecho entre `-- @Qnn` e o próximo marcador, executa só aquele `SELECT` e compara linhas/valores com os resultados derivados na B2. Para Q05 (horas das abertas dependem da subida) a asserção forte é a soma: 31 entradas e 17 saídas. Q02 e Q09 também dependem de `CURRENT_DATE`: em vez de valores fixos, o teste agrega a expectativa na hora a partir de `pagamento`, usando a mesma janela de 30 dias de Q02 e a mesma fórmula `LAG`/`ROUND(..., 2)` de Q09; assim a suíte passa em qualquer data de subida. Cada teste roda em transação com `rollback` no `@AfterEach`.
 
 O serviço `testes` monta `./postgresql` em `/scripts/postgresql:ro` para o JUnit acessar o arquivo de consultas; fora do Docker o teste procura `postgresql/03_consultas.sql` ou `../postgresql/03_consultas.sql`, e aceita override por `SQL_CONSULTAS`.
 
@@ -556,6 +557,19 @@ $ docker.exe compose run --rm --build testes
 [INFO] BUILD SUCCESS
 ```
 
+## Cópia limpa (D1)
+
+Validação em cópia limpa: worktree destacado no commit `cc55db4`, sem edições manuais, rodando como projeto Compose isolado (`-p estacionamento-d1`, porta 5434 e volume próprio) para não tocar no banco de laboratório.
+
+```bash
+docker compose -p estacionamento-d1 down -v
+PG_PORT=5434 docker compose -p estacionamento-d1 up -d --wait
+PG_PORT=5434 docker compose -p estacionamento-d1 run --rm testes
+PG_PORT=5434 docker compose -p estacionamento-d1 --profile apps run --rm app
+```
+
+**Saída real:** o init executou `01_ddl` → `02_inserts` → procedures → `04_indices` e terminou com `[init] concluído.`; a suíte deu `Tests run: 25, Failures: 0, Errors: 0, Skipped: 0` e `BUILD SUCCESS`; o demo mostrou CARRO 90 / MOTO 16 vagas livres, entrada `APP1A01`, saída da permanência de 10h por R$ 45,00 com PIX, `ESTAC-002` na saída repetida, `ESTAC-004` no tipo incompatível e `[TX] ROLLBACK efetuado (padrão)`. O projeto e o volume de teste foram removidos com `down -v`, e o worktree foi removido em seguida.
+
 ## Estrutura
 
 ```text
@@ -595,9 +609,9 @@ Registro das interações de IA usadas nesta etapa (C3–C7), com erros reais e 
 - [`decisions.md`](decisions.md) — decisões fechadas; somente leitura para agentes/IA. O grupo só altera com justificativa registrada no commit e no log de IA.
 - [`atividades.md`](atividades.md) — tarefas, dependências, definição de pronto e matriz da rubrica.
 
-## Próximos passos (Frente D)
+## Frente D — situação
 
-1. **D1. Cópia limpa** — clonar/descompactar em outra pasta, `docker compose down -v`, `up -d --wait`, `run --rm testes` e rodar o app; tudo funciona sem instalar nada além do Docker.
-2. **D2. README final** — este arquivo com os 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados, Uso de IA; estrutura de diretórios, tabelas e prints/resultados.
-3. **D3. Git e pacote** — `.gitignore`, Conventional Commits, commits de todos os integrantes, tag `v1.0.0` no commit entregue, zip com `.git` (sem `target`, `.venv` ou dados) e capa PDF com nomes/RAs/link/tag/hash.
-4. **D4. Apresentação** — roteiro de 10 min: problema/DER, subida/testes, regra ao vivo, índice/plano, lições/IA; todos falam, demo testada, plano B e portas livres.
+1. **D1. Cópia limpa — concluída.** Validação em projeto Compose isolado, do zero: init completo, 25/25 testes e demo do app (seção acima).
+2. **D2. README final — concluído.** Este arquivo com os 7 blocos: domínio, DER, decisões, como rodar, performance, dificuldades/aprendizados e Uso de IA; estrutura de diretórios, tabelas e resultados reais.
+3. **D3. Git e pacote — em andamento.** `.gitignore`, Conventional Commits e tag `v1.0.0` no commit final estão prontos; faltam o zip com `.git` (sem `target`, `.venv` ou dados) e a capa PDF com nomes/RAs/link/tag/hash, que o grupo monta manualmente.
+4. **D4. Apresentação — fora de escopo.** O grupo decidiu não apresentar.
