@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +16,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -81,23 +82,37 @@ class ConsultasQ01aQ10Test {
 
     @Test
     void q02ReceitaDiariaComAcumulado() throws Exception {
-        String[] receitas = {"25.00", "36.00", "47.00", "20.00", "104.00"};
-        String[] acumulados = {"25.00", "61.00", "108.00", "128.00", "232.00"};
+        // O seed usa CURRENT_DATE, então os dias e os valores por dia mudam
+        // conforme a data da subida do banco. A expectativa vem da própria
+        // tabela pagamento, com a mesma janela de 30 dias da Q02.
+        List<Object[]> esperado = new ArrayList<>();
+        try (PreparedStatement ps = conexao.prepareStatement(
+                "SELECT data_hora::date AS dia, SUM(valor) AS receita "
+                        + "FROM pagamento "
+                        + "WHERE data_hora >= CURRENT_DATE - INTERVAL '29 days' "
+                        + "  AND data_hora < CURRENT_DATE + INTERVAL '1 day' "
+                        + "GROUP BY data_hora::date "
+                        + "ORDER BY dia");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                esperado.add(new Object[]{rs.getDate("dia"), rs.getBigDecimal("receita")});
+            }
+        }
 
         comConsulta(2, rs -> {
-            Date anterior = null;
-            for (int i = 0; i < receitas.length; i++) {
+            BigDecimal acumulado = BigDecimal.ZERO;
+            for (int i = 0; i < esperado.size(); i++) {
                 assertTrue(rs.next(), "linha " + (i + 1) + " de Q02");
-                Date dia = rs.getDate("dia");
-                assertNotNull(dia);
-                if (anterior != null) {
-                    assertTrue(dia.after(anterior), "dias devem estar em ordem crescente");
-                }
-                anterior = dia;
-                assertDecimal(receitas[i], rs.getBigDecimal("receita"), "receita do dia " + dia);
-                assertDecimal(acumulados[i], rs.getBigDecimal("acumulado"), "acumulado do dia " + dia);
+                Date dia = (Date) esperado.get(i)[0];
+                BigDecimal receita = (BigDecimal) esperado.get(i)[1];
+                assertEquals(dia, rs.getDate("dia"), "dia na linha " + (i + 1));
+                assertDecimal(receita.toPlainString(), rs.getBigDecimal("receita"),
+                        "receita do dia " + dia);
+                acumulado = acumulado.add(receita);
+                assertDecimal(acumulado.toPlainString(), rs.getBigDecimal("acumulado"),
+                        "acumulado do dia " + dia);
             }
-            assertFalse(rs.next(), "Q02 deve devolver só 5 dias com pagamento");
+            assertFalse(rs.next(), "Q02 deve devolver só " + esperado.size() + " dia(s)");
         });
     }
 
@@ -234,21 +249,52 @@ class ConsultasQ01aQ10Test {
 
     @Test
     void q09ReceitaMensalComVariacao() throws Exception {
-        LocalDate mesAtual = mesAtual();
+        // Meses e receitas também dependem de CURRENT_DATE no seed; a
+        // expectativa é agregada direto de pagamento e a variação é conferida
+        // com a mesma fórmula da Q09 (LAG + ROUND(..., 2)).
+        List<Object[]> esperado = new ArrayList<>();
+        try (PreparedStatement ps = conexao.prepareStatement(
+                "SELECT DATE_TRUNC('month', data_hora)::date AS mes, "
+                        + "       SUM(valor) AS receita "
+                        + "FROM pagamento "
+                        + "GROUP BY 1 "
+                        + "ORDER BY 1");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                esperado.add(new Object[]{rs.getDate("mes"), rs.getBigDecimal("receita")});
+            }
+        }
+        assertFalse(esperado.isEmpty(), "seed deve ter pagamentos");
+
         comConsulta(9, rs -> {
-            assertTrue(rs.next());
-            assertEquals(mesAtual.minusMonths(1), rs.getDate("mes").toLocalDate());
-            assertDecimal("115.00", rs.getBigDecimal("receita"), "receita do mês anterior");
-            assertNull(rs.getBigDecimal("receita_anterior"), "primeiro mês não tem anterior");
-            assertNull(rs.getBigDecimal("variacao_percentual"), "primeiro mês não tem variação");
+            BigDecimal receitaAnterior = null;
+            for (int i = 0; i < esperado.size(); i++) {
+                assertTrue(rs.next(), "linha " + (i + 1) + " de Q09");
+                Date mes = (Date) esperado.get(i)[0];
+                BigDecimal receita = (BigDecimal) esperado.get(i)[1];
+                assertEquals(mes, rs.getDate("mes"), "mês na linha " + (i + 1));
+                assertDecimal(receita.toPlainString(), rs.getBigDecimal("receita"),
+                        "receita de " + mes);
 
-            assertTrue(rs.next());
-            assertEquals(mesAtual, rs.getDate("mes").toLocalDate());
-            assertDecimal("232.00", rs.getBigDecimal("receita"), "receita do mês da subida");
-            assertDecimal("115.00", rs.getBigDecimal("receita_anterior"), "mês anterior");
-            assertDecimal("101.74", rs.getBigDecimal("variacao_percentual"), "variação percentual");
-
-            assertFalse(rs.next(), "Q09 deve devolver só 2 meses com pagamento");
+                if (receitaAnterior == null) {
+                    assertNull(rs.getBigDecimal("receita_anterior"),
+                            "primeiro mês não tem anterior");
+                    assertNull(rs.getBigDecimal("variacao_percentual"),
+                            "primeiro mês não tem variação");
+                } else {
+                    assertDecimal(receitaAnterior.toPlainString(),
+                            rs.getBigDecimal("receita_anterior"),
+                            "receita anterior de " + mes);
+                    BigDecimal variacaoEsperada = BigDecimal.valueOf(100)
+                            .multiply(receita.subtract(receitaAnterior))
+                            .divide(receitaAnterior, 2, RoundingMode.HALF_UP);
+                    assertDecimal(variacaoEsperada.toPlainString(),
+                            rs.getBigDecimal("variacao_percentual"),
+                            "variação percentual de " + mes);
+                }
+                receitaAnterior = receita;
+            }
+            assertFalse(rs.next(), "Q09 deve devolver só " + esperado.size() + " mês(es)");
         });
     }
 
@@ -325,15 +371,6 @@ class ConsultasQ01aQ10Test {
             }
         }
         throw new IllegalStateException("postgresql/03_consultas.sql não encontrado");
-    }
-
-    private LocalDate mesAtual() throws SQLException {
-        try (PreparedStatement ps = conexao.prepareStatement(
-                "SELECT DATE_TRUNC('month', CURRENT_DATE)::date")) {
-            ResultSet rs = ps.executeQuery();
-            assertTrue(rs.next(), "CURRENT_DATE sem linha");
-            return rs.getDate(1).toLocalDate();
-        }
     }
 
     private static void assertDecimal(String esperado, BigDecimal atual, String mensagem) {
